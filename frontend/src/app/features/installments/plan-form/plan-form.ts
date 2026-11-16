@@ -7,6 +7,7 @@ import { Plan } from '../../../core/models';
 import { FULL_MONTHS, addMonths, fmtInput, inr, makeYm, parseNum, yearOptions, ymLabel, ymMonth0, ymYear } from '../../../core/utils/format';
 import { firstError, notBlank, rupees, wholeNumber } from '../../../core/forms/validators';
 import { YmPipe } from '../../../shared/pipes/ym.pipe';
+import { InrPipe } from '../../../shared/pipes/inr.pipe';
 import { Busy } from '../../../shared/directives/busy';
 
 const PLAN_GROUPS = [
@@ -19,7 +20,7 @@ const PLAN_GROUPS = [
 /** Add a new installment plan, or edit one when `plan` is given. */
 @Component({
   selector: 'app-plan-form',
-  imports: [ReactiveFormsModule, YmPipe, Busy],
+  imports: [ReactiveFormsModule, YmPipe, InrPipe, Busy],
   templateUrl: './plan-form.html',
   styleUrl: './plan-form.scss',
 })
@@ -30,6 +31,8 @@ export class PlanForm implements OnInit {
   private fb = inject(NonNullableFormBuilder);
 
   readonly plan = input<Plan | null>(null);
+  /** The plan's amount in the month on screen (may differ from its usual one). */
+  readonly thisMonth = input<number | null>(null);
   readonly saved = output<void>();
   readonly cancel = output<void>();
 
@@ -49,6 +52,8 @@ export class PlanForm implements OnInit {
     startMonth: [0],
     startYear: [new Date().getFullYear()],
     kind: ['', Validators.maxLength(40)],
+    // A changed amount: just the month on screen (default), or this month and every month after.
+    amountScope: ['month' as 'month' | 'future'],
   });
   private readonly v = toSignal(this.form.valueChanges, { initialValue: this.form.getRawValue() });
 
@@ -59,6 +64,10 @@ export class PlanForm implements OnInit {
     return this.plan() ? makeYm(Number(v.startYear), Number(v.startMonth)) : addMonths(this.store.ym(), -parseNum(v.alreadyPaid));
   });
   protected readonly ongoing = computed(() => this.v().ongoing);
+  /** The amount box was changed from what it showed – ask which months it's for. */
+  protected readonly shownAmount = signal(0);
+  protected readonly amountChanged = computed(() => !!this.plan() && parseNum(this.v().monthly) !== this.shownAmount());
+  protected readonly monthLabel = computed(() => ymLabel(this.store.ym()));
   protected readonly summary = computed(() => {
     const t = Number(this.v().totalInstallments), m = parseNum(this.v().monthly);
     if (this.v().ongoing) return `From ${ymLabel(this.startYm())} · ongoing, no end date` + (m ? ` · ${inr(m)} a month` : '');
@@ -76,8 +85,10 @@ export class PlanForm implements OnInit {
   ngOnInit() {
     const p = this.plan();
     if (!p) return;
+    const amount = this.thisMonth() ?? p.monthly; // edit what this month shows
+    this.shownAmount.set(amount);
     this.form.patchValue({
-      direction: p.direction, personId: p.personId ?? '', name: p.name, category: p.category, monthly: fmtInput(p.monthly),
+      direction: p.direction, personId: p.personId ?? '', name: p.name, category: p.category, monthly: fmtInput(amount),
       totalInstallments: p.totalInstallments == null ? '' : String(p.totalInstallments), ongoing: p.totalInstallments == null, startMonth: ymMonth0(p.startYm), startYear: ymYear(p.startYm), kind: p.kind,
     });
   }
@@ -104,7 +115,7 @@ export class PlanForm implements OnInit {
     const p = this.plan();
     const startYm = this.startYm();
     const err = await this.store.run(
-      () => (p ? this.api.updatePlan(p.id, { ...body, startYm })
+      () => (p ? this.api.updatePlan(p.id, { ...body, startYm, amountScope: v.amountScope })
         : this.api.addPlan({ ...body, direction: v.direction, alreadyPaid: parseNum(v.alreadyPaid) })),
       { quiet: true, key: this.saveKey() },
     );

@@ -85,9 +85,15 @@
 .cell--l2 { background: color-mix(in srgb, var(--accent) 20%, var(--field)); }
 .cell--l3 { background: color-mix(in srgb, var(--accent) 32%, var(--field)); }
 .cell--l4 { background: color-mix(in srgb, var(--accent) 46%, var(--field)); }
+.cell.is-weekend .cell__day { color: var(--orange-fg); } // Sat / Sun date in coral (today's stays in the accent)
 .cell.is-today { border: 2px solid var(--accent); .cell__day { color: var(--accent-ink); } }
 .cell.is-sel { box-shadow: 0 0 0 3px var(--accent-ring); }
 .cell.is-future { opacity: .4; cursor: not-allowed; background: transparent; border-style: dashed; }
+// Weekend: coral Sat / Sun labels, and a very faint coral wash on those two columns – much lighter than
+// the spend shading (it's layered on top of it, so the shading still shows how much was spent).
+.cal__wd.is-weekend { color: var(--orange-fg); }
+.cell.is-weekend { background-image: linear-gradient(var(--weekend-wash), var(--weekend-wash)); }
+.cal { --weekend-wash: color-mix(in srgb, var(--orange) 6%, transparent); }
 .legend { display: flex; align-items: center; justify-content: flex-end; gap: 6px;
   i { width: 16px; height: 16px; border-radius: 5px; border: 1px solid var(--hair); } }
 

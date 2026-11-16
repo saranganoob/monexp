@@ -11,6 +11,10 @@
   <div class="freq small">{{ i.freq === 'yearly' ? 'Yearly' : 'Monthly' }} · {{ i.total == null ? 'ongoing, no end date' : i.total + ' payments' }}</div>
   <dl>
     <div><dt>{{ i.freq === 'yearly' ? 'Per year' : 'Per month' }}</dt><dd class="num">{{ i.monthly ? (i.monthly | inr) : 'Not entered yet' }}</dd></div>
+    <!-- This month's own amount, when it's different from the usual one (e.g. Dad ₹6,402 in November). -->
+    @if (i.due && i.thisMonth !== i.monthly) {
+      <div><dt>{{ i.receives ? 'They pay this month' : 'This month' }}</dt><dd class="num this-month">{{ i.thisMonth | inr }}</dd></div>
+    }
     @if (i.endYm) {
       <div><dt>Payments left</dt><dd class="num">{{ i.monthsLeft === 1 ? 'Just the last one' : i.monthsLeft + (i.due ? ' incl. this month' : '') }}</dd></div>
       <div><dt>Amount left</dt><dd class="num">{{ i.monthly ? (i.amountLeft | inr) : '—' }}</dd></div>
@@ -20,10 +24,18 @@
       <div><dt>Closes</dt><dd>Never – ongoing</dd></div>
     }
   </dl>
+  <!-- This month paid in parts with notes (plans I pay – e.g. Cash ₹6,402 + Paid his EB bill ₹3,598). -->
+  @if (i.row && i.pays && i.row.status !== 'skipped') {
+    @if (i.row.parts.length || showParts()) {
+      <app-bill-parts [billId]="i.row.id" [amount]="i.row.amount" [parts]="i.row.parts" [status]="i.row.status" />
+    } @else if (i.row.status === 'unpaid') {
+      <button type="button" class="btn btn--ghost btn--sm parts-btn" (click)="showParts.set(true)">Paid {{ store.ym() | ym: 'short' }} in parts?</button>
+    }
+  }
   <div class="foot">
     @if (plan(); as p) {
       @if (editing()) {
-        <app-plan-form [plan]="p" (saved)="closed.emit()" (cancel)="closed.emit()" />
+        <app-plan-form [plan]="p" [thisMonth]="i.row?.amount ?? null" (saved)="closed.emit()" (cancel)="closed.emit()" />
       } @else {
         <div class="row-flex">
           <button class="btn btn--sm" (click)="edit.emit()">Edit plan</button>

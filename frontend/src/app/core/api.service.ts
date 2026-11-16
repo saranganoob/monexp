@@ -66,6 +66,9 @@ export class Api {
   /** Part of the money came in / was paid back; settles the entry once it's all there. */
   /** Bought for a friend on my card: a one-time purchase they owe, or a friend's EMI (see backend routes/friendPurchases.js). */
   addFriendPurchase(body: Record<string, unknown>) { return this.post<ChangeResult>('/friend-purchases', body); }
+  /** Part of a bill paid, with a note; the bill is paid once the parts add up. */
+  addBillPart(id: string, body: { amount: number; note: string }) { return this.post<ChangeResult>(`/bills/${id}/parts`, body); }
+  deleteBillPart(id: string, partId: string) { return this.del<ChangeResult>(`/bills/${id}/parts/${partId}`); }
   addEntryPart(id: string, body: { amount: number; date?: string }) { return this.post<ChangeResult>(`/people-entries/${id}/parts`, body); }
   deleteEntryPart(id: string, partId: string) { return this.del<ChangeResult>(`/people-entries/${id}/parts/${partId}`); }
 

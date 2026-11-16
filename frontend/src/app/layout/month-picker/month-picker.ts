@@ -1,9 +1,9 @@
 import { Component, computed, inject, input } from '@angular/core';
 import { AppStore } from '../../core/app-store';
-import { FULL_MONTHS, addMonths, makeYm, yearOptions, ymMonth0, ymYear } from '../../core/utils/format';
+import { FULL_MONTHS, addMonths, currentYm, makeYm, yearOptions, ymLabel, ymMonth0, ymYear } from '../../core/utils/format';
 import { Icon } from '../../shared/ui/icon/icon';
 
-/** ‹ October ▾ 2026 ▾ › – or just a year picker with mode="year". */
+/** ‹ October ▾ 2026 ▾ › – or just a year picker with mode="year". Shows "Back to this month" when you're elsewhere. */
 @Component({
   selector: 'app-month-picker',
   imports: [Icon],
@@ -18,6 +18,14 @@ export class MonthPicker {
   protected readonly year = computed(() => ymYear(this.store.ym()));
   protected readonly years = computed(() => yearOptions(this.year()));
 
+  /** Not on the current month (or, for the year picker, the current year). */
+  protected readonly away = computed(() => {
+    const now = currentYm(), ym = this.store.ym();
+    return this.mode() === 'year' ? ymYear(ym) !== ymYear(now) : ym !== now;
+  });
+  protected readonly nowLabel = computed(() => (this.mode() === 'year' ? String(ymYear(currentYm())) : ymLabel(currentYm())));
+
+  backToNow() { this.store.ym.set(currentYm()); }
   shift(n: number) { this.store.ym.set(addMonths(this.store.ym(), n)); }
   pickMonth(m0: string) { this.store.ym.set(makeYm(this.year(), Number(m0))); }
   pickYear(y: string) { this.store.ym.set(makeYm(Number(y), this.m0())); }

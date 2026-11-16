@@ -96,6 +96,8 @@ export function computeMonth({ ym, month, bills, entries, sudden, cardSpends: sp
   const billViews = bills
     .map((b) => {
       const v = { ...b, kind: 'bill', inst: null };
+      // Paid in parts so far (counts as paid in the totals while the rest is still to pay).
+      if (b.status === 'unpaid' && b.parts?.length) v.paidPart = Math.min(b.amount, b.parts.reduce((s, p) => s + p.amount, 0));
       const card = b.cardId && cardById.get(b.cardId);
       if (card) {
         v.amount = card.total;
@@ -207,7 +209,13 @@ export function computeMonth({ ym, month, bills, entries, sudden, cardSpends: sp
 }
 
 // Every card EMI and plan that hasn't finished by `ym`, closing soonest first.
-export function listInstallments({ ym, emis, plans, cards, people }) {
+// `month` (optional) = that month's own rows: a plan's row (its amount may differ from the plan's usual one,
+// e.g. Dad ₹6,402 in November) and EMI amount overrides. Each row then also says:
+//   thisMonth – what's due in `ym` (0 if nothing is due); for a friend's EMI, what the friend repays
+//   pays / receives – I pay it (my EMIs, Dad, SIP) or someone pays me back (friend EMIs, "in" plans)
+export function listInstallments({ ym, emis, plans, cards, people, month = {} }) {
+  const monthPlanRows = month.planRows || new Map(); // planId → { id, amount, status, parts }
+  const emiAmounts = month.emiAmounts || new Map(); // emiId → amount for this month
   const cardName = new Map(cards.map((c) => [c.id, c.name]));
   const personName = new Map(people.map((p) => [p.id, p.name]));
 
@@ -221,6 +229,8 @@ export function listInstallments({ ym, emis, plans, cards, people }) {
       const at = instAt(plan, I);
       const ongoing = e.totalMonths == null;
       const left = ongoing ? null : leftFrom(plan, I); // payments left, this month's included if it's due
+      const amount = emiAmounts.get(e.id) ?? e.monthly ?? 0;
+      const thisMonth = at.due ? (friend ? friendRepay(e, at.n, amount) : amount) : 0;
       return {
         id: e.id, type: 'emi', name: e.item + (friend ? ` · ${who}` : ''),
         kind: (friend ? 'For a friend' : 'Mine') + (e.cardId ? ' · card EMI' : ' · bank / cash'),
@@ -228,6 +238,7 @@ export function listInstallments({ ym, emis, plans, cards, people }) {
         friend, incoming: false, freq: plan.freq, monthly: e.monthly || 0, startYm: e.startYm, total: e.totalMonths ?? null, ongoing,
         n: I < plan.startIdx ? 0 : at.n, due: at.due, endYm: ongoing ? null : indexToYm(endIdx(plan)),
         monthsLeft: left, amountLeft: ongoing ? null : (e.monthly || 0) * left,
+        thisMonth, pays: !friend, receives: friend,
       };
     })
     .filter((r) => r.ongoing || r.monthsLeft > 0);
@@ -236,10 +247,15 @@ export function listInstallments({ ym, emis, plans, cards, people }) {
     .map((p) => {
       const at = installmentAt(p.startYm, p.totalInstallments, ym);
       const left = at.ongoing ? null : p.totalInstallments - Math.max(at.n - 1, 0); // including this month
+      const row = monthPlanRows.get(p.id) || null; // this month's own bill / "owes me" row
+      const incoming = p.direction === 'in';
       return {
         id: p.id, type: 'plan', name: p.name, kind: p.kind, source: p.source,
         friend: false, incoming: p.direction === 'in', freq: 'monthly', monthly: p.monthly || 0, startYm: p.startYm, total: at.total, ongoing: at.ongoing,
         n: at.n, due: at.active, endYm: at.endYm, monthsLeft: left, amountLeft: at.ongoing ? null : (p.monthly || 0) * left,
+        thisMonth: at.active ? row?.amount ?? p.monthly ?? 0 : 0, pays: !incoming, receives: incoming,
+        // This month's row, so its own amount and parts show (and can be edited) on the Installments page.
+        row: row ? { id: row.id, amount: row.amount, status: row.status, parts: row.parts || [] } : null,
       };
     })
     .filter((r) => r.ongoing || r.n <= r.total);

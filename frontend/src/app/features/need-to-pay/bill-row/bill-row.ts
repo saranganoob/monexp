@@ -3,8 +3,9 @@ import { RouterLink } from '@angular/router';
 import { AppStore } from '../../../core/app-store';
 import { Api } from '../../../core/api.service';
 import { Bill, CardView } from '../../../core/models';
-import { dueInfo } from '../../../core/utils/format';
+import { dueInfo, inr } from '../../../core/utils/format';
 import { BillEditor } from '../../../shared/components/bill-editor/bill-editor';
+import { BillParts } from '../../../shared/components/bill-parts/bill-parts';
 import { CardBillEditor } from '../../../shared/components/card-bill-editor/card-bill-editor';
 import { SwipeAction } from '../../../shared/directives/swipe-action';
 import { Busy } from '../../../shared/directives/busy';
@@ -14,7 +15,7 @@ import { Icon } from '../../../shared/ui/icon/icon';
 /** One bill: tick (or swipe right on phones) to pay, status, amount, and Skip / Edit / Remove. Card bills show their split. */
 @Component({
   selector: 'app-bill-row',
-  imports: [RouterLink, BillEditor, CardBillEditor, InrPipe, Icon, SwipeAction, Busy],
+  imports: [RouterLink, BillEditor, BillParts, CardBillEditor, InrPipe, Icon, SwipeAction, Busy],
   templateUrl: './bill-row.html',
   styleUrl: './bill-row.scss',
 })
@@ -28,6 +29,11 @@ export class BillRow {
   /** Id of the row being edited on the page (two-way). */
   readonly editing = model<string | null>(null);
   protected readonly showSplit = signal(false);
+  /** The "Pay in parts" box is open. */
+  protected readonly showParts = signal(false);
+  /** A normal bill (not a card bill, an app-made row or an installment plan) can be paid in parts here. */
+  protected readonly canParts = computed(() => this.bill().kind === 'bill' && !this.bill().planId && !this.card() && this.bill().status !== 'skipped');
+  protected readonly partsPaid = computed(() => (this.bill().parts ?? []).reduce((s, p) => s + p.amount, 0));
 
   protected readonly due = computed(() => dueInfo(this.bill(), this.ym()));
   protected readonly status = computed(() => (this.bill().status === 'unpaid' && this.due().tone === 'overdue' ? 'overdue' : this.bill().status));
@@ -46,6 +52,7 @@ export class BillRow {
       return b.note ? `${base} · ${b.note}` : base;
     }
     if (b.kind !== 'bill') return b.note;
+    if (b.status === 'unpaid' && this.partsPaid()) return `${inr(this.partsPaid())} paid in parts · ${inr(b.amount - this.partsPaid())} left`;
     return b.status === 'skipped' ? b.note || 'Skipped this month' : this.due().label;
   });
 

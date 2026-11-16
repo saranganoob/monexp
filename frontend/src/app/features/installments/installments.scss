@@ -1,3 +1,9 @@
 
 .intro { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 12px 24px;
   .lead { flex: 1 1 420px; } }
+
+.count { font-weight: 600; opacity: .7; margin-left: 2px; }
+.sums .stat { transition: opacity .2s ease; }
+.sums .is-dim { opacity: .5; }
+.pos { color: var(--ok-fg); }
+.neg { color: var(--bad-fg); }

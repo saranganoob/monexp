@@ -10,7 +10,7 @@ import { inr } from '../lib/format.js';
 import * as N from '../services/normalize.js';
 import { badRequest, conflict, notFound } from '../lib/http.js';
 import { toAmount, toText, toYm, toId, toEnum, toInt, toOptionalId } from '../lib/validate.js';
-import { addMonths, currentYm, todayIso } from '../lib/ym.js';
+import { addMonths, currentYm, todayIso, ymLabel } from '../lib/ym.js';
 
 const router = Router();
 
@@ -212,14 +212,29 @@ router.patch('/plans/:id', async (req, res) => {
   if (plan.direction === 'in' && set.person === null) throw badRequest('Choose who is paying you back.');
 
   const changed = (k) => set[k] !== undefined && String(set[k]) !== String(plan[k]);
+  // A new amount changes just the month you're viewing, unless you choose "this month and every month after".
+  // (The plan's usual amount – used for all other months, past and future – stays as it is.)
+  const amountScope = toEnum(req.body?.amountScope ?? 'month', ['month', 'future'], 'amountScope');
+  const newAmount = set.monthly;
+  if (amountScope === 'month') delete set.monthly; // compared with that month's own amount below
+  const Model = plan.direction === 'in' ? PeopleEntry : BillItem;
+  const monthRow = amountScope === 'month' && newAmount !== undefined ? await Model.findOne({ ym: atYm, plan: plan._id }) : null;
+  const thisMonthOnly = !!monthRow && monthRow.amount !== newAmount;
   const yms = await planYms(plan, atYm);
   res.json(await withUndo({ yms, global: ['Plan'] }, async () => {
     const opts = { name: changed('name') || changed('person'), amount: changed('monthly'), category: changed('category') };
+    if (thisMonthOnly) {
+      if (newAmount < (monthRow.parts || []).reduce((s, p) => s + p.amount, 0)) throw badRequest('That’s less than what’s already been paid in parts this month.');
+      monthRow.amount = newAmount;
+      await monthRow.save();
+    }
     plan.set(set);
     await plan.save();
     await syncPlanRows(plan, atYm, opts);
     return N.normPlan(plan.toObject());
-  }, `${plan.name} plan updated`));
+  }, thisMonthOnly
+    ? (newAmount === plan.monthly ? `${plan.name}: back to the usual ${inr(newAmount)} for ${ymLabel(atYm)}` : `${plan.name}: ${inr(newAmount)} for ${ymLabel(atYm)} only (usually ${inr(plan.monthly)})`)
+    : `${plan.name} plan updated`));
 });
 
 // DELETE /api/plans/:id?at=2026-10 – unpaid rows from that month on go; paid history stays.

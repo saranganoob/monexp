@@ -6,6 +6,9 @@ Ideas and requests waiting to be built. Each item gets a short plan and the owne
 |---|---|---|
 | 1 | Purchases for friends on my credit card | ✅ Built (11 Nov 2026) – "Bought for a friend" on Credit cards |
 | 2 | Daily spending limit | ✅ Built (11 Nov 2026) – Profile → Preferences → Daily limit |
+| 3 | Installments: All / I pay / I receive filter + monthly totals | ✅ Built (16 Nov 2026) |
+| 4 | Bug: one month's installment amount changed other months | ✅ Fixed (16 Nov 2026) – "Only this month" by default; bills can be paid in parts with notes |
+| 5 | "Back to this month" next to the month picker | ✅ Built (16 Nov 2026) |
 
 ---
 
@@ -46,3 +49,23 @@ Original request:
 - ~~Menu: a small red dot on "Daily spends"~~ – removed at the owner's request.
 - Stats: "**3 days over limit** this month".
 - Setting: Profile → Preferences → **Daily limit**: Off / On + amount (e.g. ₹300), changeable anytime.
+
+## 3. Installments: filter and monthly totals
+
+- Tabs **All / I pay / I receive**. "I pay" = my EMIs and monthly payments (Dad, Mom, SIP…); "I receive" = friends'
+  EMIs and people paying me back.
+- Cards for the month on screen: **I pay**, **I receive**, **Net** (I pay − I receive). They follow the tab and the month.
+
+## 4. Bug: editing one month's installment amount changed other months
+
+- Cause: Installments → Edit plan changed the plan's usual amount, which the page showed for every month and new months copied.
+- Fix: a new amount applies to **only the month on screen** by default (that month's own row); the usual amount stays.
+  "**[Month] and every month after**" changes the usual amount from that month on. Each card shows "This month" when it differs.
+- Nice to have (built): a bill can be **paid in parts with notes** (Need to pay → Pay in parts, or on the installment card),
+  e.g. Dad ₹10,000 = "Cash" ₹6,402 + "Paid his EB bill" ₹3,598 → fully paid. Parts are notes on that bill, so nothing is counted twice.
+- Existing data on the live site: see the steps given to the owner (restore the usual ₹10,000, then record November in parts).
+
+## 5. "Back to this month"
+
+- Next to the month / year picker on every page that has one (phone too): shows when you're on another month and
+  jumps back to the current month (or year on Year view). Hidden when you're already there.

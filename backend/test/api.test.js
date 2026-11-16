@@ -265,7 +265,7 @@ test('installment plans add, change and remove their monthly rows from the viewe
 
   // Pay October, then raise the amount from October: October stays (paid), later unpaid ones change.
   await agent.patch(`/api/bills/${(await billIn('2026-10')).id}`).send({ status: 'paid' });
-  assert.equal((await agent.patch(`/api/plans/${add.body.id}`).send({ monthly: 6000, atYm: '2026-10' })).status, 200);
+  assert.equal((await agent.patch(`/api/plans/${add.body.id}`).send({ monthly: 6000, atYm: '2026-10', amountScope: 'future' })).status, 200);
   assert.equal((await billIn('2026-10')).amount, 5000);
 
   // An "in" plan needs a person and shows up as money owed to me.
@@ -703,6 +703,49 @@ test('bought for a friend on my card: one-time and EMI, with charges paid by the
   assert.equal(m.cards.find((c) => c.id === card.id).spends, cardBefore.spends);
   const person = (await agent.get('/api/people')).body.find((p) => p.name === 'Test buyer');
   await agent.delete(`/api/people/${person.id}`);
+});
+
+test('a plan amount changed for one month stays in that month; bills can be paid in parts with notes', async () => {
+  // Dad: ₹10,000 every month from September; October, November and December have their own rows.
+  await agent.post('/api/months/2026-12').send({ mode: 'rollover' }); // (already set up by an earlier test – fine)
+  const plan = (await agent.post('/api/plans').send({ name: 'Test dad', direction: 'out', category: 'fam', monthly: 10000, ongoing: true, alreadyPaid: 1, atYm: '2026-10' })).body;
+  const row = async (ym) => (await agent.get(`/api/months/${ym}`)).body.bills.find((b) => b.planId === plan.id);
+  assert.deepEqual([(await row('2026-10')).amount, (await row('2026-11')).amount, (await row('2026-12')).amount], [10000, 10000, 10000]);
+
+  // Editing November's amount from the Installments page changes November only.
+  const nov = await agent.patch(`/api/plans/${plan.id}`).send({ monthly: 6402, atYm: '2026-11' });
+  assert.match(nov.body.message, /for November 2026 only \(usually ₹10,000\)/);
+  assert.deepEqual([(await row('2026-10')).amount, (await row('2026-11')).amount, (await row('2026-12')).amount], [10000, 6402, 10000]);
+  assert.equal((await agent.get('/api/plans')).body.find((p) => p.id === plan.id).monthly, 10000);
+  // The Installments list shows each month's own amount, and the usual one.
+  const inst = async (ym) => (await agent.get(`/api/installments?at=${ym}`)).body.find((i) => i.id === plan.id);
+  assert.deepEqual([(await inst('2026-11')).thisMonth, (await inst('2026-11')).monthly, (await inst('2026-10')).thisMonth], [6402, 10000, 10000]);
+  assert.deepEqual([(await inst('2026-11')).pays, (await inst('2026-11')).receives], [true, false]);
+
+  // Back to ₹10,000, then November is paid in two parts with notes – fully paid once they add up.
+  await agent.patch(`/api/plans/${plan.id}`).send({ monthly: 10000, atYm: '2026-11' });
+  const bill = await row('2026-11');
+  const cash = await agent.post(`/api/bills/${bill.id}/parts`).send({ amount: 6402, note: 'Cash' });
+  assert.equal(cash.status, 201);
+  assert.match(cash.body.message, /₹3,598 left/);
+  assert.equal((await agent.post(`/api/bills/${bill.id}/parts`).send({ amount: 5000, note: 'Too much' })).status, 400);
+  let b = await row('2026-11');
+  assert.deepEqual([b.status, b.parts.length, b.parts[0].note], ['unpaid', 1, 'Cash']);
+  const before = (await agent.get('/api/months/2026-11')).body.totals;
+  await agent.post(`/api/bills/${bill.id}/parts`).send({ amount: 3598, note: 'Paid his EB bill' });
+  b = await row('2026-11');
+  assert.deepEqual([b.status, b.amount], ['paid', 10000]);
+  assert.equal((await agent.get('/api/months/2026-11')).body.totals.paid, before.paid + 3598); // counted once, not twice
+  // A wrong part can be removed – the bill is unpaid again with the rest still there.
+  await agent.delete(`/api/bills/${bill.id}/parts/${b.parts[1].id}`);
+  b = await row('2026-11');
+  assert.deepEqual([b.status, b.parts.length], ['unpaid', 1]);
+
+  // "This month and every month after" changes the plan's usual amount from that month on.
+  await agent.patch(`/api/plans/${plan.id}`).send({ monthly: 12000, atYm: '2026-12', amountScope: 'future' });
+  assert.equal((await agent.get('/api/plans')).body.find((p) => p.id === plan.id).monthly, 12000);
+  assert.deepEqual([(await row('2026-10')).amount, (await row('2026-12')).amount], [10000, 12000]);
+  await agent.delete(`/api/plans/${plan.id}?at=2026-09`);
 });
 
 test('logout clears the session', async () => {

@@ -23,3 +23,10 @@
     <button type="button" class="step" (click)="shift(1)" aria-label="Next month"><app-icon name="chevron-right" /></button>
   }
 </div>
+
+<!-- Looking at another month (or year): one tap back to today's. -->
+@if (away()) {
+  <button type="button" class="btn btn--ghost btn--sm back" (click)="backToNow()" [title]="'Go to ' + nowLabel()" animate.leave="is-leaving">
+    <app-icon name="refresh" [size]="15" />{{ mode() === 'year' ? 'Back to this year' : 'Back to this month' }}
+  </button>
+}

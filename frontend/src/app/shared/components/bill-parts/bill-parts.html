@@ -1,0 +1,30 @@
+<div class="parts">
+  @if (parts().length) {
+    <div class="bar" role="img" [attr.aria-label]="pct() + '% paid'"><span [style.width.%]="pct()"></span></div>
+    <ul class="list">
+      @for (p of parts(); track p.id) {
+        <li>
+          <app-icon name="check" [size]="13" [stroke]="2.6" />
+          <span class="num strong">{{ p.amount | inr }}</span>
+          <span class="muted grow">{{ p.note || 'Part paid' }}</span>
+          <button type="button" class="btn btn--ghost btn--icon-sm del" (click)="remove(p)" [appBusy]="'bill-part-del:' + p.id"
+            [attr.aria-label]="'Remove ' + (p.amount | inr) + ' part'" title="Remove this part"><app-icon name="close" [size]="13" /></button>
+        </li>
+      }
+    </ul>
+    <div class="small total">
+      @if (left()) { <span class="num strong">{{ paid() | inr }}</span> paid · <span class="num strong">{{ left() | inr }}</span> left }
+      @else { <span class="ok">Fully paid – {{ amount() | inr }}</span> }
+    </div>
+  }
+  @if (canAdd()) {
+    <form class="add" [formGroup]="form" (ngSubmit)="add()">
+      <label><span class="sr">Amount (₹)</span>
+        <input class="field num" inputmode="numeric" formControlName="amount" [placeholder]="'₹ up to ' + (left() | inr)" autocomplete="off"></label>
+      <label class="grow"><span class="sr">Note</span>
+        <input class="field" formControlName="note" maxlength="80" placeholder="Note, e.g. Cash · Paid his EB bill" autocomplete="off"></label>
+      <button type="submit" class="btn btn--sm" [appBusy]="addKey()"><app-icon name="plus" [size]="15" />{{ store.loading.isPending(addKey()) ? 'Adding…' : 'Add part' }}</button>
+    </form>
+    @if (error()) { <div role="alert" class="err err--sm">{{ error() }}</div> }
+  }
+</div>

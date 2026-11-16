@@ -15,6 +15,9 @@ const billItemSchema = new Schema({
   card: { type: ObjectId, ref: 'Card', default: null },
   plan: { type: ObjectId, ref: 'Plan', default: null },
   sortOrder: { type: Number, default: 0 },
+  // Paid in parts, each with a note – e.g. "Cash" ₹6,402 + "Paid his EB bill" ₹3,598 for Dad's ₹10,000.
+  // Once the parts add up to the amount the bill is paid.
+  parts: { type: [new Schema({ amount: amountField(), note: { type: String, trim: true, maxlength: 80, default: '' } })], default: [] },
 }, { timestamps: true });
 
 billItemSchema.plugin(ownerPlugin);

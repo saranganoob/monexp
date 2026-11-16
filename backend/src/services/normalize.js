@@ -25,6 +25,7 @@ export const normMonth = (m) => ({
 export const normBill = (b) => ({
   id: sid(b._id), ym: b.ym, name: b.name, category: b.category, amount: b.amount || 0, status: b.status,
   dueDay: b.dueDay ?? null, note: b.note || '', cardId: sid(b.card), planId: sid(b.plan), sortOrder: b.sortOrder || 0,
+  parts: (b.parts || []).map((p) => ({ id: sid(p._id), amount: p.amount || 0, note: p.note || '' })),
 });
 
 const entryBase = (r, amount) => ({

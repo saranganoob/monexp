@@ -23,7 +23,9 @@
         </select>
       </label>
     }
-    <label><span class="field-label">Per month (₹)</span><input class="field num" inputmode="numeric" formControlName="monthly" placeholder="0"></label>
+    <label><span class="field-label">{{ plan() ? 'Amount in ' + (store.ym() | ym: 'short') + ' (₹)' : 'Per month (₹)' }}</span><input class="field num" inputmode="numeric" formControlName="monthly" placeholder="0">
+      @if (plan() && plan()!.monthly !== shownAmount()) { <span class="field-hint">Usually {{ plan()!.monthly | inr }} a month</span> }
+    </label>
     <div class="stack">
       <label><span class="field-label">Total months</span><input class="field num" inputmode="numeric" formControlName="totalInstallments" [placeholder]="ongoing() ? 'No end date' : 'e.g. 12'"></label>
       <label class="check"><input type="checkbox" formControlName="ongoing"> No end date (rent, support…)</label>
@@ -44,6 +46,16 @@
     }
     <label><span class="field-label">Label (optional)</span><input class="field" formControlName="kind" placeholder="e.g. Monthly support"></label>
   </div>
+  <!-- A new amount: only the month on screen (default), or from it onwards. -->
+  @if (amountChanged()) {
+    <div class="seg-group scope" role="radiogroup" aria-label="Which months get the new amount">
+      <label class="seg seg--sm" [class.is-on]="form.controls.amountScope.value === 'month'"><input type="radio" class="sr" formControlName="amountScope" value="month">Only {{ monthLabel() }}</label>
+      <label class="seg seg--sm" [class.is-on]="form.controls.amountScope.value === 'future'"><input type="radio" class="sr" formControlName="amountScope" value="future">{{ monthLabel() }} and every month after</label>
+    </div>
+    <p class="small muted note">{{ form.controls.amountScope.value === 'month'
+      ? 'Other months keep ' + (plan()!.monthly | inr) + '. Paid part of it another way? Save, then use “in parts” on the card.'
+      : 'From ' + monthLabel() + ' on, unpaid months use the new amount. Earlier months don’t change.' }}</p>
+  }
   @if (summary()) { <div class="num small">{{ summary() }}</div> }
   <p class="small muted note">
     {{ isIn() ? 'It shows under People → They owe me' : 'It shows as a bill in Need to pay' }} from {{ store.ym() | ym }} onwards. Months before {{ store.ym() | ym }} aren't changed.

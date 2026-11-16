@@ -25,20 +25,27 @@
         }
       } @else if (b.kind === 'owe') {
         <a class="btn btn--ghost btn--sm" routerLink="/people" [queryParams]="{ tab: 'out' }">Manage in People</a>
-      } @else if (b.kind === 'emi') {
-        <a class="btn btn--ghost btn--sm" routerLink="/installments">See installments</a>
+      } @else if (b.kind === 'emi' || b.planId) {
+        <!-- EMIs and installment plans (Dad, Gold chit…) are changed on the Installments page only – here you just tick them paid. -->
       } @else {
         <button class="btn btn--ghost btn--sm" (click)="skip()">{{ b.status === 'skipped' ? 'Resume' : 'Skip month' }}</button>
+        @if (canParts() && (b.status === 'unpaid' || b.parts?.length)) {
+          <button class="btn btn--ghost btn--sm" (click)="showParts.set(!showParts())" [attr.aria-expanded]="showParts() || !!b.parts?.length">
+            {{ b.parts?.length ? (showParts() ? 'Hide parts' : 'Parts · ' + b.parts!.length) : 'Pay in parts' }}</button>
+        }
         @if (!isEditing()) {
           <button class="btn btn--ghost btn--sm" (click)="edit()" [attr.aria-label]="'Edit ' + b.name"><app-icon name="edit" [size]="16" />Edit</button>
         }
-        @if (!b.planId) {
-          <button class="btn btn--ghost btn--sm btn--icon-sm" (click)="remove()" [attr.aria-label]="'Remove ' + b.name"><app-icon name="trash" [stroke]="1.8" /></button>
-        }
+        <button class="btn btn--ghost btn--sm btn--icon-sm" (click)="remove()" [attr.aria-label]="'Remove ' + b.name"><app-icon name="trash" [stroke]="1.8" /></button>
       }
     </div>
   </div>
   </div>
+
+  <!-- Paid in parts with notes (e.g. Cash ₹6,402 + Paid his EB bill ₹3,598). -->
+  @if (canParts() && showParts()) {
+    <div class="split"><app-bill-parts [billId]="b.id" [amount]="b.amount" [parts]="b.parts ?? []" [status]="b.status" /></div>
+  }
 
   @if (isEditing()) {
     <div class="split">

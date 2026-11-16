@@ -1,4 +1,6 @@
-import { Component, computed, input, output } from '@angular/core';
+import { Component, computed, inject, input, output, signal } from '@angular/core';
+import { AppStore } from '../../../core/app-store';
+import { BillParts } from '../../../shared/components/bill-parts/bill-parts';
 import { RouterLink } from '@angular/router';
 import { Installment, Plan } from '../../../core/models';
 import { InrPipe } from '../../../shared/pipes/inr.pipe';
@@ -11,7 +13,7 @@ import { Busy } from '../../../shared/directives/busy';
 /** One plan or EMI: progress ring, amounts and closing month. Plans can be edited here; bank/cash EMIs removed. */
 @Component({
   selector: 'app-installment-card',
-  imports: [RouterLink, InrPipe, YmPipe, ProgressRing, PlanForm, Busy],
+  imports: [RouterLink, InrPipe, YmPipe, ProgressRing, PlanForm, Busy, BillParts],
   templateUrl: './installment-card.html',
   styleUrl: './installment-card.scss',
 })
@@ -22,6 +24,9 @@ export class InstallmentCard {
   readonly edit = output<void>();
   readonly closed = output<void>();
   readonly remove = output<void>();
+  protected store = inject(AppStore);
+  /** The "paid in parts" box is open for this month. */
+  protected readonly showParts = signal(false);
 
   protected readonly n = computed(() => Math.max(0, this.item().n));
   protected readonly pct = computed(() => { const t = this.item().total; return t == null ? 100 : (this.n() / t) * 100; });

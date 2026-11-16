@@ -18,7 +18,11 @@ export interface Bill {
   kind: 'bill' | 'emi' | 'owe'; emiId?: string; entryId?: string;
   /** Money I owe that's partly paid back: the part paid so far (the row stays unpaid until it's all back). */
   paidPart?: number;
+  /** Paid in parts with notes (e.g. "Cash" ₹6,402 + "Paid his EB bill" ₹3,598); paid once they add up. */
+  parts?: BillPart[];
 }
+
+export interface BillPart { id: string; amount: number; note: string; }
 
 export interface EmiView {
   id: string; cardId: string | null; item: string; forWho: 'me' | 'friend'; freq: Freq; personId: string | null; personName: string;
@@ -83,6 +87,12 @@ export interface PersonStats extends Person { owed: number; iOwe: number; runnin
 export interface Installment {
   id: string; type: 'emi' | 'plan'; name: string; kind: string; source: string; friend: boolean; incoming: boolean;
   freq: Freq; monthly: number; startYm: string; total: number | null; ongoing?: boolean; n: number; due: boolean; endYm: string | null; monthsLeft: number | null; amountLeft: number | null;
+  /** Due in the month on screen (0 if nothing is due) – that month's own amount, or what a friend repays. `monthly` = the usual amount. */
+  thisMonth: number;
+  /** I pay it (my EMIs, Dad, SIP), or someone pays me back (friends' EMIs, people paying back in parts). */
+  pays: boolean; receives: boolean;
+  /** A plan's row in the month on screen (its own amount and parts). */
+  row?: { id: string; amount: number; status: string; parts: BillPart[] } | null;
 }
 
 /** Daily spends – only for tracking, never part of the budget or balance. */

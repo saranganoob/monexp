@@ -16,6 +16,9 @@ async function findOr404(Model, id, what) {
   return doc;
 }
 
+/** Paid / received so far on a bill or people entry that's settled in parts. */
+const partsTotal = (doc) => (doc.parts || []).reduce((s, p) => s + (p.amount || 0), 0);
+
 // ---- bills ----
 
 router.patch('/bills/:id', async (req, res) => {
@@ -27,6 +30,9 @@ router.patch('/bills/:id', async (req, res) => {
   if (b.amount !== undefined) {
     if (bill.card) throw badRequest('A card bill is worked out from its spends and EMIs – edit it on the card instead.');
     set.amount = toAmount(b.amount, 'Amount');
+    const soFar = partsTotal(bill);
+    if (soFar && set.amount < soFar) throw badRequest(`${inr(soFar)} is already paid in parts – the amount can’t be less than that.`);
+    if (soFar && bill.status === 'unpaid' && set.amount === soFar) set.status = 'paid';
   }
   if (b.dueDay !== undefined) set.dueDay = b.dueDay === null || b.dueDay === '' ? null : toInt(b.dueDay, 'Due day', { min: 1, max: 31 });
   if (b.note !== undefined) set.note = toText(b.note, 'Note', { max: 500 });
@@ -42,6 +48,37 @@ router.patch('/bills/:id', async (req, res) => {
       : set.status === 'skipped' ? `${name} skipped for this month`
         : `${name} updated`;
   res.json(await withUndo({ yms: [bill.ym] }, () => BillItem.updateOne({ _id: bill._id }, { $set: set }).then(() => ({})), message));
+});
+
+// POST /api/bills/:id/parts  { amount, note } – part of this month's bill paid, e.g. "Cash" ₹6,402.
+// Once the parts add up to the amount the bill is marked paid. (Card bills are worked out from the card.)
+router.post('/bills/:id/parts', async (req, res) => {
+  const bill = await findOr404(BillItem, req.params.id, 'Bill');
+  if (bill.card) throw badRequest('A card bill is worked out from its spends and EMIs – it can’t be split here.');
+  if (bill.status !== 'unpaid') throw badRequest(`${bill.name} is already ${bill.status} for ${ymLabel(bill.ym)}.`);
+  const amount = toAmount(req.body?.amount, 'Amount');
+  if (!amount) throw badRequest('Enter the amount of this part, above ₹0.');
+  const note = toText(req.body?.note, 'Note', { max: 80 });
+  const left = bill.amount - partsTotal(bill);
+  if (amount > left) throw badRequest(`Only ${inr(left)} is left on ${bill.name} this month.`);
+  const settled = amount === left;
+  res.status(201).json(await withUndo({ yms: [bill.ym] }, () => BillItem.updateOne(
+    { _id: bill._id },
+    { $push: { parts: { amount, note } }, ...(settled ? { $set: { status: 'paid' } } : {}) },
+  ).then(() => ({})), settled
+    ? `${bill.name}: last ${inr(amount)}${note ? ` (${note})` : ''} – ${inr(bill.amount)} fully paid`
+    : `${bill.name}: ${inr(amount)}${note ? ` (${note})` : ''} paid · ${inr(left - amount)} left`));
+});
+
+// DELETE /api/bills/:id/parts/:partId – a part entered by mistake (the bill is unpaid again).
+router.delete('/bills/:id/parts/:partId', async (req, res) => {
+  const bill = await findOr404(BillItem, req.params.id, 'Bill');
+  const partId = toId(req.params.partId, 'part');
+  const part = (bill.parts || []).find((p) => String(p._id) === String(partId));
+  if (!part) throw notFound('Part not found.');
+  res.json(await withUndo({ yms: [bill.ym] }, () => BillItem.updateOne(
+    { _id: bill._id }, { $pull: { parts: { _id: partId } }, $set: { status: 'unpaid' } },
+  ).then(() => ({})), `${inr(part.amount)}${part.note ? ` (${part.note})` : ''} removed from ${bill.name}`));
 });
 
 router.delete('/bills/:id', async (req, res) => {
@@ -74,8 +111,6 @@ router.patch('/people-entries/:id', async (req, res) => {
       : `${name} updated for ${ymLabel(entry.ym)}`;
   res.json(await withUndo({ yms: [entry.ym] }, () => PeopleEntry.updateOne({ _id: entry._id }, { $set: set }).then(() => ({})), message));
 });
-
-const partsTotal = (entry) => (entry.parts || []).reduce((s, p) => s + (p.amount || 0), 0);
 
 // POST /api/people-entries/:id/parts  { amount, date? } – part of the money came in / was paid back.
 // Once the parts add up to the full amount, the entry is marked received / paid back.

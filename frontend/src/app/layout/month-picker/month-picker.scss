@@ -25,3 +25,10 @@ select option { background: var(--surface-solid); color: var(--ink); }
   .choose select { font-size: 14px; padding: 0 30px 0 10px; }
   .choose--month select { min-width: 112px; }
 }
+
+// "Back to this month" – a quiet button beside the picker; fades in when you move away.
+:host { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.back { gap: 6px; white-space: nowrap; color: var(--accent-ink); transition: opacity .2s ease, transform .2s ease; }
+@starting-style { .back { opacity: 0; transform: translateX(-6px); } }
+.back.is-leaving { opacity: 0; transform: translateX(-6px); }
+@media (prefers-reduced-motion: reduce) { .back { transition: none; } }

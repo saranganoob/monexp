@@ -123,17 +123,18 @@
         <span class="muted small">Tap a day to see or add what you spent</span>
       </header>
       <div class="cal__grid" role="grid" [attr.aria-label]="'Daily totals for ' + monthName()">
-        @for (w of weekdays; track w) { <div class="cal__wd" role="columnheader">{{ w }}</div> }
-        @for (c of cells(); track $index) {
+        <!-- Saturday and Sunday (the last two columns – the week starts on Monday) are marked in coral. -->
+        @for (w of weekdays; track w; let i = $index) { <div class="cal__wd" role="columnheader" [class.is-weekend]="i >= 5">{{ w }}</div> }
+        @for (c of cells(); track $index; let i = $index) {
           @if (c) {
-            <button type="button" class="cell" role="gridcell" [class]="'cell cell--l' + c.level" [class.is-today]="c.isToday" [class.is-sel]="c.selected"
+            <button type="button" class="cell" role="gridcell" [class]="'cell cell--l' + c.level" [class.is-weekend]="i % 7 >= 5" [class.is-today]="c.isToday" [class.is-sel]="c.selected"
               [class.is-future]="c.future" [disabled]="c.future" [attr.aria-label]="c.label" [attr.aria-pressed]="c.selected" (click)="pick(c.date)">
               <span class="cell__day">{{ c.day }}</span>
               @if (c.over) { <span class="cell__over" aria-hidden="true"></span> }
               @if (!c.future) { <span class="cell__amt num"><span class="full">{{ c.total ? (c.total | inr) : '–' }}</span><span class="short">{{ c.total ? c.short : '–' }}</span></span> }
             </button>
           } @else {
-            <span class="cell cell--blank" aria-hidden="true"></span>
+            <span class="cell cell--blank" [class.is-weekend]="i % 7 >= 5" aria-hidden="true"></span>
           }
         }
       </div>

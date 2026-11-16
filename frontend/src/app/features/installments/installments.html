@@ -8,12 +8,36 @@
   @if (!loaded()) {
     <app-skeleton variant="cards" />
   } @else {
+    <!-- Filter + what's due in the month on screen (follows the filter and the month). -->
+    <div class="seg-group" role="tablist" aria-label="Which installments">
+      @for (f of filters; track f.key) {
+        <button type="button" role="tab" class="seg" [class.is-on]="filter() === f.key" [attr.aria-selected]="filter() === f.key" (click)="filter.set(f.key)">
+          {{ f.label }} <span class="count">{{ counts()[f.key] }}</span></button>
+      }
+    </div>
+    <section class="grid-220 sums" aria-live="polite">
+      <div class="card stat" [class.is-dim]="filter() === 'receive'">
+        <div class="label">I pay · {{ store.ym() | ym }}</div>
+        <div class="stat__value num">{{ totals().pay | inr }}</div>
+        <div class="stat__note">My EMIs and monthly payments due this month</div>
+      </div>
+      <div class="card stat" [class.is-dim]="filter() === 'pay'">
+        <div class="label">I receive · {{ store.ym() | ym }}</div>
+        <div class="stat__value num pos">{{ totals().receive | inr }}</div>
+        <div class="stat__note">Friends' EMIs and people paying me back</div>
+      </div>
+      <div class="card stat">
+        <div class="label">Net</div>
+        <div class="stat__value num" [class.neg]="totals().net > 0" [class.pos]="totals().net < 0">{{ (totals().net < 0 ? -totals().net : totals().net) | inr }}</div>
+        <div class="stat__note">{{ totals().net > 0 ? 'More going out than coming in' : totals().net < 0 ? 'More coming in than going out' : 'Even this month' }} · I pay − I receive</div>
+      </div>
+    </section>
     <section class="grid-fill-300">
       @for (c of cards(); track c.i.type + c.i.id) {
         <app-installment-card [item]="c.i" [plan]="c.plan" [editing]="editing() === c.i.id"
           (edit)="editing.set(c.i.id)" (closed)="editing.set(null)" (remove)="remove(c.i, c.plan)" />
       } @empty {
-        <div class="card list-empty span-all">No running EMIs or installment plans.</div>
+        <div class="card list-empty span-all">{{ filter() === 'all' ? 'No running EMIs or installment plans.' : filter() === 'pay' ? 'Nothing you pay in installments right now.' : 'Nobody is paying you back in installments right now.' }}</div>
       }
     </section>
   }

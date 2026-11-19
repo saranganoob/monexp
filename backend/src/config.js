@@ -25,6 +25,9 @@ export const config = {
   anthropicModel: env.ANTHROPIC_MODEL || 'claude-opus-5-5',
   // Most logins allowed in total (the admin included). Change MAX_USERS and restart to raise it.
   maxUsers: Number(env.MAX_USERS || 25),
+  // Encrypted API: ENCRYPT_API=on scrambles every request and answer in the browser's Network tab and hides
+  // the API names (see lib/apiCrypto.js). Meant for the live site; off unless set to "on". Restart to apply.
+  encryptApi: env.ENCRYPT_API === 'on',
 };
 
 export function assertConfig() {

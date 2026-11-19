@@ -14,6 +14,7 @@ import reportRoutes from './routes/reports.js';
 import aiRoutes from './routes/ai.js';
 import adminRoutes from './routes/admin.js';
 import { config } from './config.js';
+import { apiCrypto, handshake } from './lib/apiCrypto.js';
 import { requireAuth } from './middleware/auth.js';
 import { errorHandler, notFoundHandler } from './middleware/errors.js';
 import { notifyOnChange } from './services/live.js';
@@ -40,6 +41,18 @@ export function createApp() {
   }));
   app.use(express.json({ limit: '1mb' }));
   app.use(cookieParser());
+
+  // Encrypted API (ENCRYPT_API=on): is it on, the key exchange, then opening / sealing every call.
+  app.get('/api/crypto', (_req, res) => res.json({ enabled: config.encryptApi }));
+  app.post('/api/crypto/handshake', (req, res) => {
+    if (!config.encryptApi) return res.status(404).json({ error: 'Encryption is off.' });
+    try {
+      res.json(handshake(req.body?.pub));
+    } catch {
+      res.status(400).json({ error: 'Bad key.' });
+    }
+  });
+  app.use(apiCrypto);
 
   app.get('/api/health', (_req, res) => res.json({ ok: true }));
 

@@ -52,7 +52,12 @@ router.post('/chat', async (req, res) => {
     'X-Accel-Buffering': 'no',
   });
   res.flushHeaders?.();
-  const send = (event, data) => { if (!res.writableEnded) res.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`); };
+  // With the encrypted API on, each event is sealed too (one "sealed" event holding { event, data }).
+  const seal = res.locals.seal;
+  const send = (event, data) => {
+    if (res.writableEnded) return;
+    res.write(seal ? `event: sealed\ndata: ${JSON.stringify(seal({ event, data }))}\n\n` : `event: ${event}\ndata: ${JSON.stringify(data)}\n\n`);
+  };
 
   // Stop calling Claude if the person closes the panel mid-answer.
   const abort = new AbortController();

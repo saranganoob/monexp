@@ -5,3 +5,4 @@
 .due--soon { color: var(--orange-fg); }
 .due--overdue { color: var(--bad-fg); }
 .empty { margin: 0; }
+.head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }

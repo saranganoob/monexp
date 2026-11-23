@@ -38,8 +38,10 @@ export class NeedToPayPage {
     return m.categories.map((c) => {
       const all = m.bills.filter((b) => b.category === c.key);
       const live = all.filter((b) => b.status !== 'skipped');
+      // Paid so far: paid bills, plus the parts already paid on unpaid ones (e.g. Dad's ₹6,402 of ₹10,000).
+      const paid = live.reduce((s, b) => s + (b.status === 'paid' ? b.amount : b.paidPart ?? 0), 0);
       return {
-        key: c.key, label: c.label, total: c.total, liveCount: live.length, allCount: all.length,
+        key: c.key, label: c.label, total: c.total, paid, left: Math.max(0, c.total - paid), liveCount: live.length, allCount: all.length,
         paidCount: live.filter((b) => b.status === 'paid').length,
         bills: all.filter((b) => this.filter() === 'all' || b.status === this.filter()),
       };

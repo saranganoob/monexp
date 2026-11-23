@@ -3,3 +3,4 @@
 .info { flex: 1 1 160px; min-width: 0; }
 .pending { color: var(--accent-ink); }
 .empty { margin: 0; }
+.head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }

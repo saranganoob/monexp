@@ -3,3 +3,6 @@
 // Only on touch screens, where swiping works.
 .swipe-hint { display: none; margin: -12px 0 0; }
 @media (hover: none) and (pointer: coarse) { .swipe-hint { display: block; } }
+// Section header: total · paid · left · count (paid in green, what's left in amber while something's left).
+.ok-amt { color: var(--ok-fg); }
+.left-amt { color: var(--warn-fg); }

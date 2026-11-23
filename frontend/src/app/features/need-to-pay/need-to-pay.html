@@ -20,7 +20,9 @@
         <div class="card-head">
           <h2>{{ g.label }}@if (g.key === 'owe') { <app-lang-hint key="iOweThem" /> }</h2>
           <span class="card-head__meta num">
-            @if (g.liveCount) { {{ g.total | inr }} · {{ g.paidCount }}/{{ g.liveCount }} paid } @else { {{ g.allCount }} skipped this month }
+            @if (g.liveCount) {
+              <strong>{{ g.total | inr }}</strong> · <span class="ok-amt">{{ g.paid | inr }} paid</span> · <span [class.left-amt]="g.left">{{ g.left | inr }} left</span> · {{ g.paidCount }}/{{ g.liveCount }}
+            } @else { {{ g.allCount }} skipped this month }
           </span>
         </div>
         @for (b of g.bills; track b.id) {

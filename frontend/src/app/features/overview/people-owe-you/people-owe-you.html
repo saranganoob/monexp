@@ -1,6 +1,7 @@
 <div class="card card--pad box">
-  <div class="between">
-    <h2 class="card__title">People owe you</h2>
+  <div class="head">
+    <h2 class="card__title grow">People owe you</h2>
+    @if (view().length > 1) { <app-sort-toggle [(value)]="sort" /> }
     <span class="num strong pending">{{ pending() | inr }} pending</span>
   </div>
   @for (row of view(); track row.r.id) {

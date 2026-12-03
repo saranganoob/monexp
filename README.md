@@ -10,7 +10,7 @@ I built it to replace the Google Sheet I used to run my monthly budget.
 
 | | |
 |---|---|
-| **App** | https://monexp.onrender.com |
+| **App** | https://monexp.sarangane.in |
 | **Demo login** | `demo@monexp.com` |
 | **Password** | `Demo@2027` |
 
@@ -56,7 +56,7 @@ It's reset from time to time, so nothing you change is permanent.
 | **Data isolation** | Every money document has an `owner`. `AsyncLocalStorage` + a Mongoose plugin add the signed-in user to every query automatically, so one user's data can never leak to another |
 | **Security** | bcrypt passwords, JWT in an httpOnly cookie, rate-limited sign-in, security headers (CSP), input validation, no secrets in the browser |
 | **Tests** | 66 automated tests (Node test runner + Supertest): calculations, API, per-user isolation, admin, live updates, AI with a fake client |
-| **Hosting** | Render (app) + MongoDB Atlas (database), both on free plans; auto-deploys from GitHub |
+| **Hosting** | Render (app) + MongoDB Atlas (database), both on free plans; auto-deploys from GitHub; custom domain with HTTPS |
 
 ## Run it locally
 

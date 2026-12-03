@@ -108,12 +108,15 @@ MONGODB_URI="mongodb+srv://..." npm run restore -- backups/monexp-<date>.json --
 
 `restore` **replaces** the data in that database.
 
-## 7. Using your own domain later (e.g. monexp.in)
+## 7. Your own domain (live at https://monexp.sarangane.in)
 
-1. Render → your service → **Settings → Custom Domains → Add** `monexp.in` (and `www.monexp.in`).
-2. Render shows the DNS records to create. In GoDaddy: **My Products → monexp.in → DNS → Add** those
-   records exactly.
-3. Wait from a few minutes up to a few hours. Render adds HTTPS automatically.
+1. **.in domains need Aadhaar KYC first.** GoDaddy → Domain Portfolio → **Validate** → DigiLocker, within
+   7 days of buying. Until it's approved (up to 24 hours) the domain is on hold and DNS records can't be added.
+2. Render → your service → **Settings → Custom Domains → Add** `monexp.sarangane.in`.
+3. GoDaddy → the domain → **DNS → Add New Record**: type **CNAME**, name `monexp`, value `monexp.onrender.com`.
+4. Render → **Verify**. HTTPS follows in a few minutes; if it shows *Certificate Error*, wait and retry.
+5. No code changes are needed. `monexp.onrender.com` keeps working too; people just sign in once on the new address.
+   Keep **auto-renew** on in GoDaddy.
 
 ## Troubleshooting
 

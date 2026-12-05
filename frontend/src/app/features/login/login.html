@@ -1,25 +1,56 @@
 <div class="wrap">
   <section class="brand-side">
-    <div class="ring"></div>
-    <div class="blob"></div>
-    <div class="brand"><div class="logo">₹</div><span class="brand-name">MonEXP</span></div>
-    <div class="pitch">
-      <h1>Your monthly money, sorted – with a friend to ask.</h1>
-      <p>Bills, credit cards, EMIs, sudden spends and the money between you and your people – in one place, kept in sync on every device. And when you want to know where it all went, just ask.</p>
-      <ul class="features">
-        @for (f of features; track f) {
-          <li><span class="tick-box"><app-icon name="check" [size]="16" [stroke]="2.4" /></span>{{ f }}</li>
-        }
-      </ul>
+    <div class="brand">
+      <div class="logo">₹</div>
+      <div><span class="brand-name">MonEXP</span><small class="tagline">Monthly money, sorted</small></div>
     </div>
-    <div class="private">Your data stays private to your account – no one else can see it, not even the admin.</div>
+
+    <div class="pitch">
+      <h1>Your monthly money, sorted – <em>with a friend to ask.</em></h1>
+      <p>Bills, cards, EMIs, daily spends and the money between you and your people, in one place and in sync on every device.</p>
+    </div>
+
+    <!-- A peek at the app (sample figures). -->
+    <div class="stage" aria-hidden="true">
+      <div class="glass g-budget">
+        <div class="g-label">December budget</div>
+        <div class="g-big">₹66,000</div>
+        <div class="g-row"><span>Balance left</span><b>₹18,420</b></div>
+        <div class="g-row"><span>Incl. people</span><b>₹25,920</b></div>
+        <div class="g-bar"><i></i></div>
+      </div>
+      <div class="glass g-ring">
+        <div class="g-label">Need to pay</div>
+        <svg width="84" height="84" viewBox="0 0 36 36">
+          <circle cx="18" cy="18" r="15.9" fill="none" stroke="rgba(255,255,255,.18)" stroke-width="3.2" />
+          <circle cx="18" cy="18" r="15.9" fill="none" stroke="#4ade80" stroke-width="3.2" stroke-linecap="round" pathLength="100" stroke-dasharray="69 100" transform="rotate(-90 18 18)" />
+          <text x="18" y="21" text-anchor="middle" font-size="9" font-weight="800" fill="#fff">SE</text>
+        </svg>
+        <div class="g-small">69% of bills paid</div>
+      </div>
+      <div class="glass g-chat">
+        <div class="q">How much did I pay in EMIs this year?</div>
+        <div class="a"><span class="av">K</span><span><b>₹1,24,800</b> across 6 EMIs, about ₹10,400 a month. 2 plans close by March.</span></div>
+      </div>
+      <div class="glass g-heat">
+        <div class="g-label">Daily spends</div>
+        <div class="heat">
+          @for (d of heat; track $index) { <span [class]="'l' + d.level" [class.we]="d.weekend"></span> }
+        </div>
+      </div>
+    </div>
+
+    <div class="chips">
+      @for (c of chips; track c; let first = $first) { <span class="chip">@if (first) { <i class="live"></i> }{{ c }}</span> }
+    </div>
+    <div class="private">Your data stays private to your account. No one else can see it, not even the admin.</div>
   </section>
 
   <main class="form-side">
     <form class="card panel" [formGroup]="form" (ngSubmit)="submit()" [class.shake-a]="shake() % 2 === 1" [class.shake-b]="shake() > 0 && shake() % 2 === 0">
       <div>
-        <h2>Sign in</h2>
-        <p class="welcome">Welcome back. Pick up where you left off.</p>
+        <h2>Welcome back</h2>
+        <p class="welcome">Sign in to pick up where you left off.</p>
       </div>
 
       @if (otpEnabled()) {
@@ -39,7 +70,7 @@
           <div>
             <div class="between pw-head">
               <label for="lPw" class="label">Password</label>
-              <button type="button" class="link-btn" (click)="showHelp.set(!showHelp())">Forgot password?</button>
+              <button type="button" class="link-btn" (click)="showHelp.set(!showHelp())" [attr.aria-expanded]="showHelp()">Forgot password?</button>
             </div>
             <div class="pw" [class.is-bad]="pwBad()">
               <input id="lPw" [attr.aria-invalid]="pwBad()" aria-describedby="loginError" [type]="showPw() ? 'text' : 'password'" formControlName="password" autocomplete="current-password" placeholder="At least 8 characters">
@@ -63,7 +94,7 @@
       </div>
 
       @if (showHelp() && mode() === 'pw') {
-        <div role="status" class="notice notice--info">To set a new password, run <strong>npm run create-user</strong> in the MonEXP folder and enter the same email.</div>
+        <div role="status" class="notice notice--info">Ask the person who gave you your login (your MonEXP admin) to reset it from the Admin page.</div>
       }
       @if (info()) { <div role="status" class="notice notice--info">{{ info() }}</div> }
       @if (error()) {
@@ -75,11 +106,14 @@
         <div role="status" class="notice notice--info waking">Waking up the server… the first sign-in after a break can take up to a minute.</div>
       }
 
-      <button type="submit" class="btn btn--primary btn--block btn--tall" [appBusy]="busy()">{{ submitLabel() }}</button>
+      <button id="lSubmit" type="submit" class="btn btn--primary btn--block btn--tall" [appBusy]="busy()">{{ submitLabel() }}</button>
+
 
       @if (mode() === 'otp') {
-        <p class="demo">Demo mode: no SMS or email is sent yet. Use the OTP set in <strong>backend/.env</strong> (DEV_OTP).</p>
+        <p class="demo-note">Demo mode: no SMS or email is sent yet. Use the OTP set in <strong>backend/.env</strong> (DEV_OTP).</p>
       }
+
+      <div class="secure">🔒 Encrypted connection · your data is private to your account</div>
     </form>
   </main>
 </div>

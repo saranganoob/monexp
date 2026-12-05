@@ -24,12 +24,19 @@ export class LoginPage implements OnInit {
   private router = inject(Router);
   private fb = inject(NonNullableFormBuilder);
 
-  protected readonly features = [
-    'Tick bills paid and watch your balance update instantly',
-    'Card spends, EMIs and installments – yours and friends’ – until they close',
-    'Who owes you, and whom you owe, always in view',
-    'Ask Kanakku, your AI money friend, anything in plain words',
+  protected readonly chips = [
+    'Live sync on every device',
+    'Ask Kanakku, your AI money friend',
+    'Installable app',
+    'Friends’ EMIs and part payments',
   ];
+
+  /** The left side's sample daily-spends heat map: 0–3 = how much was spent, w = weekend. */
+  protected readonly heat = [
+    1, 2, 1, 0, 2, 3, 2,
+    2, 1, 3, 1, 0, 1, 3,
+    1, 0, 2, 2, 1, 2, 1,
+  ].map((level, i) => ({ level, weekend: i % 7 >= 5 }));
 
   protected readonly form = this.fb.group({
     identifier: ['', emailOrMobile],
